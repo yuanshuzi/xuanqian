@@ -1291,7 +1291,7 @@
       const englishTime = raw.match(/\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\b/i);
       const clockTime = raw.match(/\b([01]?\d|2[0-3])[:：]([0-5]\d)\b/);
       const chineseTime = raw.match(/(?:晚上|夜间|夜里|下午|上午|早上|中午)?\s*(\d{1,2})\s*(?:点|:|：)\s*(半|\d{0,2})?/);
-      const chineseNumberTime = raw.match(/(?:晚上|夜间|夜里|下午|上午|早上|中午)?\s*([零〇一二三四五六七八九十]{1,3})点(半)?/);
+      const chineseNumberTime = raw.match(/(?:晚上|夜间|夜里|下午|上午|早上|中午)?\s*(两|[零〇一二三四五六七八九十]{1,3})点(半)?/);
       const branchMatch = raw.match(/(子|丑|寅|卯|辰|巳|午|未|申|酉|戌|亥)时/);
 
       if (englishTime) {
@@ -1314,7 +1314,10 @@
       }
 
       if (hour !== null) {
-        if (!englishTime && /(晚上|夜间|夜里|下午)/.test(raw) && hour < 12) hour += 12;
+        // “今晚”只修饰紧跟的钟点，避免把“上午九点讨论今晚的安排”当成晚上。
+        const clock = clockTime || chineseTime || chineseNumberTime;
+        const tonight = clock && /今晚\s*$/.test(raw.slice(0, clock.index));
+        if (!englishTime && (tonight || /(晚上|夜间|夜里|下午)/.test(raw)) && hour < 12) hour += 12;
         if (!englishTime && /(上午|早上)/.test(raw) && hour === 12) hour = 0;
         if (!englishTime && /中午/.test(raw) && hour < 11) hour += 12;
         date.setHours(hour % 24, Math.min(59, minute), 0, 0);
